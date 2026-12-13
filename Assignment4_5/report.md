@@ -174,17 +174,55 @@ Answers to the questions:
 
 ## 5. Task 4: CNN
 
-Not done yet.
+Status: done.
+
+I trained the CNN from Week 12 with 10 output classes: three blocks of convolutions and max pooling (64, 128 and 256 filters), then two dense layers with dropout 0.5. It uses AdamW with the default learning rate (0.001), 20 epochs, the same seed and the same data split as the MLP runs.
+
+| Decision | Chosen | Rejected | Number |
+|---|---|---|---|
+| Settings | the Week 12 settings: AdamW, lr 0.001, no BN | the Task 3 settings (lr 0.01) or adding BN | I did not test these. With the Week 12 settings the course notebook got 0.9018 and my run got 0.9152, so the setting works and the result can be compared |
+| Output layer | 10 units, as the brief asks | none | the last layer gives shape (32, 10) for a batch of 32, checked in the notebook |
+| Comparison | the five MLP runs of Task 1 and Task 3, and the two course baselines | only the best MLP | the five MLP runs end between 0.8864 and 0.8880 at epoch 20, so no single MLP run stands out |
+
+| Result of the CNN | Value |
+|---|---|
+| Train loss, epoch 1 and epoch 20 | 0.7966 and 0.1639 |
+| Train accuracy, epoch 20 | 0.9452 |
+| Validation accuracy, epoch 1 and epoch 20 | 0.8280 and 0.9152 |
+| Best validation accuracy (epoch) | 0.9152 (20) |
+| Validation mean, last 5 epochs | 0.9120 |
+| Gap train minus validation, epoch 20 | 0.030 |
+| Seconds per epoch | 16.0 |
+| Parameters | 1413834 |
+
+Comparison with the previous results:
+
+| Run | Best validation (epoch) | Validation, epoch 20 | Gap, epoch 20 | Parameters |
+|---|---|---|---|---|
+| MLP without BN, SGD 0.1 | 0.8930 (15) | 0.8880 | 0.041 | 266610 |
+| MLP with BN, SGD 0.1 | 0.8944 (9) | 0.8878 | 0.060 | 267410 |
+| MLP with BN, SGD 0.01 | 0.8924 (14) | 0.8872 | 0.058 | 267410 |
+| MLP with BN, Adam 0.01 | 0.8924 (16) | 0.8864 | 0.044 | 267410 |
+| MLP with BN, RMSprop 0.01 | 0.8916 (13) | 0.8878 | 0.042 | 267410 |
+| CNN, AdamW 0.001 | 0.9152 (20) | 0.9152 | 0.030 | 1413834 |
+
+Interpretation: the CNN is the best model. Its best validation accuracy is 0.9152 and the best MLP has 0.8944, so the CNN is about 0.02 better. This is bigger than the difference between MLP runs, which was 0.004 or less. The CNN is also better than the two course baselines (0.9018 for the CNN and 0.8832 for the MLP). It starts worse (0.8280 in epoch 1) but passes the MLP runs in epoch 4. All MLP runs end around 0.886 to 0.888, so changing the optimizer or adding BN helped much less than changing the architecture. A likely reason, from Week 12, is that the MLP flattens the image and loses the position of the pixels, while the filters and the pooling use it. I did not test this reason. The gap between train and validation is the smallest for the CNN (0.030), probably because of the dropout. In the first epochs its train accuracy is lower than its validation accuracy because it is measured with dropout on. The price is size and time: five times more parameters and 16.0 seconds per epoch against about 12.5. This is one seed, and the CNN also uses different settings than the MLP runs, so the difference is not only about the architecture.
+
+Answer to the question:
+
+| Question | Answer |
+|---|---|
+| How do the results of the CNN compare with the previous results? | The CNN is better: 0.9152 against 0.8944 for the best MLP, and above both course baselines. The MLP runs all end around 0.887, whatever the optimizer or BN. The CNN has a smaller gap between train and validation, but it has five times more parameters and is slower per epoch. |
 
 ## 6. Key findings
 
 | Model | Optimizer | Learning rate | Best validation accuracy | Epoch of best |
 |---|---|---|---|---|
-| MLP without BN (course baseline) | SGD | 0.1 | 0.8832 (epoch 20) | Not done yet |
-| CNN without BN (course baseline) | AdamW | default | 0.9018 (epoch 20) | Not done yet |
+| MLP without BN (course baseline) | SGD | 0.1 | 0.8832 (epoch 20) | Not saved |
+| CNN without BN (course baseline) | AdamW | default | 0.9018 (epoch 20) | Not saved |
 | MLP without BN (this run) | SGD | 0.1 | 0.8930 | 15 |
 | MLP with BN before ReLU (this run) | SGD | 0.1 | 0.8944 | 9 |
 | MLP with BN before ReLU | SGD | 0.01 | 0.8924 | 14 |
 | MLP with BN before ReLU | Adam | 0.01 | 0.8924 | 16 |
 | MLP with BN before ReLU | RMSprop | 0.01 | 0.8916 | 13 |
-| CNN | Not done yet | Not done yet | Not done yet | Not done yet |
+| CNN without BN (this run) | AdamW | 0.001 (default) | 0.9152 | 20 |
