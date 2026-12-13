@@ -140,7 +140,37 @@ with torch.no_grad():
 
 ## 4. Task 3: optimizers
 
-Not done yet.
+Status: done.
+
+I trained the MLP with BN before the ReLU with SGD, Adam and RMSprop. All runs use the same seed, the same data order, learning rate 0.01 and 20 epochs. I recorded the train loss, train accuracy and validation accuracy of every epoch.
+
+| Decision | Chosen | Rejected | Number |
+|---|---|---|---|
+| Learning rate | 0.01 for all three, as the brief asks | a different rate for each optimizer | SGD with lr 0.1 in Task 1 reached 0.8944 best validation, with lr 0.01 it reaches 0.8924, so the rate is not the limit here |
+| Model | BN before the ReLU, from Task 1 | BN after the ReLU | best validation accuracy 0.8944 against 0.8816 in Task 1 |
+| Measure of speed | first epoch with train loss below 0.25, and first epoch with validation 0.88 or more | validation accuracy alone | the validation curve jumps by 0.01 to 0.03 between epochs, the train loss does not |
+
+| Result | SGD | Adam | RMSprop |
+|---|---|---|---|
+| First epoch with train loss below 0.25 | 8 | 10 | 10 |
+| First epoch with validation 0.88 or more | 6 | 9 | 9 |
+| Train loss, epoch 20 | 0.1501 | 0.1819 | 0.1866 |
+| Train accuracy, epoch 20 | 0.9451 | 0.9305 | 0.9299 |
+| Validation accuracy, epoch 20 | 0.8872 | 0.8864 | 0.8878 |
+| Best validation accuracy (epoch) | 0.8924 (14) | 0.8924 (16) | 0.8916 (13) |
+| Validation mean, last 5 epochs | 0.8892 | 0.8876 | 0.8868 |
+| Gap train minus validation, epoch 20 | 0.058 | 0.044 | 0.042 |
+| Seconds per epoch | 12.5 | 12.7 | 12.8 |
+
+Interpretation: the three optimizers end very close in validation accuracy, with differences smaller than 0.001, while the validation curve jumps by 0.01 to 0.03 between epochs. With one seed I cannot say that one is better. SGD is the fastest: its train loss is the lowest in the second half of training and it reaches the thresholds first. In Week 11 Adam was presented as the quick optimizer, so this is a surprise. A possible reason is that 0.01 is a big step for Adam and RMSprop, but I did not test it. Adam and RMSprop have almost the same curves. All three show a small overfitting: the train accuracy keeps growing while the validation accuracy stays around 0.88 to 0.89, and the gap is largest with SGD.
+
+Answers to the questions:
+
+| Question | Answer |
+|---|---|
+| Which optimizer achieved the best validation accuracy? | SGD and Adam tie with 0.8924, and RMSprop has 0.8916. The differences are too small to name a winner with one seed. |
+| Which optimizer converged fastest? | SGD. Its train loss went under 0.25 in epoch 8 against epoch 10, and its validation reached 0.88 in epoch 6 against epoch 9. |
+| Did any optimizer show signs of overfitting? How can you tell? | A little, in all three, and more with SGD. The train accuracy keeps going up while the validation stays flat, and the gap at epoch 20 is 0.058 for SGD, 0.044 for Adam and 0.042 for RMSprop. The validation does not fall in a clear way, so the overfitting is small. |
 
 ## 5. Task 4: CNN
 
@@ -154,7 +184,7 @@ Not done yet.
 | CNN without BN (course baseline) | AdamW | default | 0.9018 (epoch 20) | Not done yet |
 | MLP without BN (this run) | SGD | 0.1 | 0.8930 | 15 |
 | MLP with BN before ReLU (this run) | SGD | 0.1 | 0.8944 | 9 |
-| MLP with BN | SGD | 0.01 | Not done yet | Not done yet |
-| MLP with BN | Adam | 0.01 | Not done yet | Not done yet |
-| MLP with BN | RMSprop | 0.01 | Not done yet | Not done yet |
+| MLP with BN before ReLU | SGD | 0.01 | 0.8924 | 14 |
+| MLP with BN before ReLU | Adam | 0.01 | 0.8924 | 16 |
+| MLP with BN before ReLU | RMSprop | 0.01 | 0.8916 | 13 |
 | CNN | Not done yet | Not done yet | Not done yet | Not done yet |
