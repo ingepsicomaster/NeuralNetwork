@@ -68,7 +68,75 @@ Answers to the questions:
 
 ## 3. Task 2: inference with batch normalization
 
-Not done yet.
+Status: done.
+
+I trained one MLP with BN before the ReLU for 5 epochs (validation accuracy 0.8762) and used it to check what BN does in train mode and in eval mode.
+
+| Decision | Chosen | Rejected | Number |
+|---|---|---|---|
+| Training length for the demo | 5 epochs | 20 epochs | the demo needs the BN statistics, not the best accuracy. 5 epochs give 8595 batches to learn them and take about 1 minute |
+| Test for forgetting eval | mixed batches and batches sorted by class | mixed batches only | mixed batches hide the problem: 0.8766 against 0.8760, while sorted batches give 0.2174 against 0.8760 |
+
+Running statistics of the first BN layer, compared with the real values of the train set:
+
+| Item | Running value | Real value |
+|---|---|---|
+| Mean of feature 1 | -0.801 | -0.746 |
+| Variance of feature 1 | 0.348 | 0.359 |
+| Average difference of the mean (300 features) | 0.0568 | |
+| Average difference of the variance (300 features) | 0.0222 | average real variance 0.3861 |
+| Batches counted | 8595 | 8595 expected |
+
+Same image in two different batches:
+
+| Mode | Biggest change in the logits of image 0 | Batch with 1 image |
+|---|---|---|
+| Train | 1.8422 | error: expected more than 1 value per channel |
+| Eval | 0.0 | works |
+
+Test accuracy with and without eval mode:
+
+| Test batches | With model.eval() | Forgot model.eval() |
+|---|---|---|
+| Mixed, 32 images | 0.8760 | 0.8766 |
+| Sorted by class | 0.8760 | 0.2174 |
+
+Interpretation: the running statistics are close to the real ones, so eval mode can use them for any batch. In train mode the output of an image depends on the other images in the batch. With mixed batches forgetting eval mode does almost no harm, but with batches of one class the accuracy falls to 0.2174. This means the mistake can stay hidden in a normal test.
+
+Answers to the questions (report, 286 words):
+
+Question 1: What is the difference between batch normalization during training and inference (eval mode)?
+
+In training, BN uses the mean and variance of the current batch. In eval mode it uses fixed running averages saved during training, so every image gets the same treatment. In my test, the output of one image changed up to 1.84 in train mode when the other 31 images of the batch changed, and 0.0 in eval mode.
+
+Question 2: What statistics does batch normalization track, and why are they important for inference?
+
+Each BN layer keeps a running mean and a running variance for every feature, updated with momentum 0.1 in each batch (8595 batches in my model). They estimate the mean and variance of the whole train set: my running variance was off by 0.022 on average, while the real variance is about 0.386. They are needed because at inference there can be a single image, and train mode gives an error with one image, while eval mode works. The learned scale (gamma) and shift (beta) are used in both modes.
+
+Question 3: Why do we use model.eval() and model.train() when working with batch normalization?
+
+The call model.train() makes BN use the batch statistics and update the running ones. The call model.eval() makes BN use the running ones. We call model.train() before the training loop and model.eval() before validation or testing, and then train() again in the next epoch, like in the train function of Task 1. In the CNN of Week 12 the same two calls also turn dropout on and off.
+
+Question 4: What would happen if you forgot to call model.eval() before making predictions on the test set?
+
+The predictions would depend on the other images in the batch, and the test data would change the running statistics. With normal mixed batches of 32 the accuracy was almost the same (0.8766 against 0.8760), but with test images sorted by class it fell to 0.2174, because each batch had only one or two classes. With one image it gives an error. So the mistake can look fine and still be a bug.
+
+Code example of the correct use:
+
+```python
+model.train()
+for X,y in train_loader:
+    out=model(X.to(device))
+    loss=loss_fn(out,y.to(device))
+    loss.backward()
+    optimizer.step()
+    optimizer.zero_grad()
+
+model.eval()
+with torch.no_grad():
+    for X,y in test_loader:
+        pred=model(X.to(device)).argmax(1)
+```
 
 ## 4. Task 3: optimizers
 
