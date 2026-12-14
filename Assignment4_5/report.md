@@ -29,7 +29,7 @@ Decisions:
 | Duplicates | keep all images | remove duplicates | torchvision has 0 duplicates, so nothing needs removing |
 | Split | 55000 and 5000 with seed 42, as in the course notebooks | a new split | this keeps the course baselines comparable: 0.8832 for the MLP and 0.9018 for the CNN |
 
-The first run of Task 1 was on the cpu. I then installed the CUDA version of PyTorch and ran the whole notebook again on the GPU, so every number in this report comes from the GPU run. The MLP is not faster on the GPU: 10.6 seconds per epoch against 9.6 on the cpu. The likely reason is that batches of 32 images and the per image transforms keep the GPU at about 8 percent use. I have not tested this reason.
+I first ran Task 1 on the cpu. Then I installed the CUDA version of PyTorch and ran the whole notebook again from top to bottom on the GPU, so every number in this report comes from that full run, except the one noted in Task 4. The MLP is not faster on the GPU than it was on the cpu: it takes about 10 to 14 seconds per epoch (see the tables below). The likely reason is that batches of 32 images and the per image transforms keep the GPU at about 8 percent use. I have not tested this reason.
 
 ## 2. Task 1: batch normalization
 
@@ -53,11 +53,11 @@ I trained the same MLP three times: without BN, with BN before the ReLU, and wit
 | Best validation accuracy (epoch) | 0.8930 (15) | 0.8944 (9) | 0.8816 (16) |
 | Train accuracy, epoch 20 | 0.9286 | 0.9475 | 0.9093 |
 | Gap train minus validation, epoch 20 | 0.041 | 0.060 | 0.033 |
-| Seconds per epoch | 10.6 | 11.5 | 11.6 |
+| Seconds per epoch | 10.5 | 11.6 | 11.5 |
 
 Interpretation: BN before the ReLU makes the first epochs faster. The train loss is lower in every epoch, and the validation accuracy in epoch 1 is 0.8598 against 0.7920. At the end both models have the same validation accuracy (0.8878 and 0.8880), so BN did not give a better final result. The train accuracy grows faster with BN, but the validation accuracy does not, so the gap is bigger (0.060 against 0.041). The validation curve with BN also jumps more: in epoch 3 it drops from 0.8634 to 0.8210, and without BN the biggest drop is 0.018.
 
-Noise check: I ran the same models first on the cpu. The best validation accuracy was 0.8946 with BN and 0.8938 without. The first epoch with validation 0.88 was 8 for both, but on the GPU it is 4 with BN and 8 without. So some numbers change between runs, and I treat small differences as noise.
+Noise check: the validation accuracy jumps by 0.01 to 0.03 between epochs, for example from 0.8634 to 0.8210 with BN in epoch 3. So the epoch where a model first reaches 0.88 is not reliable, and I treat differences of about 0.003 in best validation accuracy as noise. I ran the MLP code two times on the GPU, step by step and then the full notebook, and the numbers were identical, so the jumps come from the training itself and not from the GPU. I used only one seed.
 
 Answers to the questions:
 
@@ -160,7 +160,7 @@ I trained the MLP with BN before the ReLU with SGD, Adam and RMSprop. All runs u
 | Best validation accuracy (epoch) | 0.8924 (14) | 0.8924 (16) | 0.8916 (13) |
 | Validation mean, last 5 epochs | 0.8892 | 0.8876 | 0.8868 |
 | Gap train minus validation, epoch 20 | 0.058 | 0.044 | 0.042 |
-| Seconds per epoch | 12.5 | 12.7 | 12.8 |
+| Seconds per epoch | 13.0 | 14.4 | 13.7 |
 
 Interpretation: the three optimizers end very close in validation accuracy, with differences smaller than 0.001, while the validation curve jumps by 0.01 to 0.03 between epochs. With one seed I cannot say that one is better. SGD is the fastest: its train loss is the lowest in the second half of training and it reaches the thresholds first. In Week 11 Adam was presented as the quick optimizer, so this is a surprise. A possible reason is that 0.01 is a big step for Adam and RMSprop, but I did not test it. Adam and RMSprop have almost the same curves. All three show a small overfitting: the train accuracy keeps growing while the validation accuracy stays around 0.88 to 0.89, and the gap is largest with SGD.
 
@@ -180,19 +180,18 @@ I trained the CNN from Week 12 with 10 output classes: three blocks of convoluti
 
 | Decision | Chosen | Rejected | Number |
 |---|---|---|---|
-| Settings | the Week 12 settings: AdamW, lr 0.001, no BN | the Task 3 settings (lr 0.01) or adding BN | I did not test these. With the Week 12 settings the course notebook got 0.9018 and my run got 0.9152, so the setting works and the result can be compared |
+| Settings | the Week 12 settings: AdamW, lr 0.001, no BN | the Task 3 settings (lr 0.01) or adding BN | I did not test these. With the Week 12 settings the course notebook got 0.9018 and my run got 0.9182, so the setting works and the result can be compared |
 | Output layer | 10 units, as the brief asks | none | the last layer gives shape (32, 10) for a batch of 32, checked in the notebook |
 | Comparison | the five MLP runs of Task 1 and Task 3, and the two course baselines | only the best MLP | the five MLP runs end between 0.8864 and 0.8880 at epoch 20, so no single MLP run stands out |
 
 | Result of the CNN | Value |
 |---|---|
-| Train loss, epoch 1 and epoch 20 | 0.7966 and 0.1639 |
-| Train accuracy, epoch 20 | 0.9452 |
-| Validation accuracy, epoch 1 and epoch 20 | 0.8280 and 0.9152 |
-| Best validation accuracy (epoch) | 0.9152 (20) |
-| Validation mean, last 5 epochs | 0.9120 |
-| Gap train minus validation, epoch 20 | 0.030 |
-| Seconds per epoch | 16.0 |
+| Train loss, epoch 1 and epoch 20 | 0.7966 and 0.1683 |
+| Train accuracy, epoch 20 | 0.9437 |
+| Validation accuracy, epoch 1 and epoch 20 | 0.8280 and 0.9180 |
+| Best validation accuracy (epoch) | 0.9182 (13) |
+| Validation mean, last 5 epochs | 0.9164 |
+| Gap train minus validation, epoch 20 | 0.026 |
 | Parameters | 1413834 |
 
 Comparison with the previous results:
@@ -204,15 +203,17 @@ Comparison with the previous results:
 | MLP with BN, SGD 0.01 | 0.8924 (14) | 0.8872 | 0.058 | 267410 |
 | MLP with BN, Adam 0.01 | 0.8924 (16) | 0.8864 | 0.044 | 267410 |
 | MLP with BN, RMSprop 0.01 | 0.8916 (13) | 0.8878 | 0.042 | 267410 |
-| CNN, AdamW 0.001 | 0.9152 (20) | 0.9152 | 0.030 | 1413834 |
+| CNN, AdamW 0.001 | 0.9182 (13) | 0.9180 | 0.026 | 1413834 |
 
-Interpretation: the CNN is the best model. Its best validation accuracy is 0.9152 and the best MLP has 0.8944, so the CNN is about 0.02 better. This is bigger than the difference between MLP runs, which was 0.004 or less. The CNN is also better than the two course baselines (0.9018 for the CNN and 0.8832 for the MLP). It starts worse (0.8280 in epoch 1) but passes the MLP runs in epoch 4. All MLP runs end around 0.886 to 0.888, so changing the optimizer or adding BN helped much less than changing the architecture. A likely reason, from Week 12, is that the MLP flattens the image and loses the position of the pixels, while the filters and the pooling use it. I did not test this reason. The gap between train and validation is the smallest for the CNN (0.030), probably because of the dropout. In the first epochs its train accuracy is lower than its validation accuracy because it is measured with dropout on. The price is size and time: five times more parameters and 16.0 seconds per epoch against about 12.5. This is one seed, and the CNN also uses different settings than the MLP runs, so the difference is not only about the architecture.
+Interpretation: the CNN is the best model. Its best validation accuracy is 0.9182 and the best MLP has 0.8944, so the CNN is about 0.024 better. This is bigger than the difference between the best results of the MLP runs, which is 0.003 or less. The CNN is also better than the two course baselines (0.9018 for the CNN and 0.8832 for the MLP). It starts worse (0.8280 in epoch 1) but from epoch 3 it is above all the MLP runs (0.8816 against 0.8542 for the best MLP in that epoch). It keeps going up until about epoch 13 and then stays between 0.91 and 0.918. All MLP runs end around 0.886 to 0.888, so changing the optimizer or adding BN helped much less than changing the architecture. A likely reason, from Week 12, is that the MLP flattens the image and loses the position of the pixels, while the filters and the pooling use it. I did not test this reason. The gap between train and validation is the smallest for the CNN (0.026 against 0.041 to 0.060), probably because of the dropout. In the first 5 epochs its train accuracy is lower than its validation accuracy because it is measured with dropout on. The price is size: five times more parameters. This is one seed, and the CNN also uses different settings than the MLP runs, so the difference is not only about the architecture.
+
+Run to run note: an earlier run of the same CNN code, before I ran the whole notebook again, gave 0.9152 at epoch 20 against 0.9180 now. That earlier number is not in the notebook anymore. The MLP numbers were identical in both runs, so only the CNN changes, probably because GPU convolutions are not fully deterministic.
 
 Answer to the question:
 
 | Question | Answer |
 |---|---|
-| How do the results of the CNN compare with the previous results? | The CNN is better: 0.9152 against 0.8944 for the best MLP, and above both course baselines. The MLP runs all end around 0.887, whatever the optimizer or BN. The CNN has a smaller gap between train and validation, but it has five times more parameters and is slower per epoch. |
+| How do the results of the CNN compare with the previous results? | The CNN is better: 0.9182 against 0.8944 for the best MLP, and above both course baselines. The MLP runs all end around 0.887, whatever the optimizer or BN. The CNN has a smaller gap between train and validation, but it has five times more parameters. |
 
 ## 6. Key findings
 
@@ -225,4 +226,4 @@ Answer to the question:
 | MLP with BN before ReLU | SGD | 0.01 | 0.8924 | 14 |
 | MLP with BN before ReLU | Adam | 0.01 | 0.8924 | 16 |
 | MLP with BN before ReLU | RMSprop | 0.01 | 0.8916 | 13 |
-| CNN without BN (this run) | AdamW | 0.001 (default) | 0.9152 | 20 |
+| CNN without BN (this run) | AdamW | 0.001 (default) | 0.9182 | 13 |
